@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Евгений.exe</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;600&family=JetBrains+Mono:wght@400&display=swap" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    // Safari (iPhone/iPad/Mac) плохо тянет «жидкое стекло» на SVG-фильтре.
+    // Метим такие браузеры заранее: там карточка будет с простым матовым стеклом.
+    // На iPhone любой браузер (и Chrome тоже) — это движок Safari внутри.
+    (function () {
+      var ua = navigator.userAgent;
+      var isIOS = /iPad|iPhone|iPod/.test(ua);
+      var isSafari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Firefox|Edg|OPR|Android/.test(ua);
+      if (isIOS || isSafari) document.documentElement.classList.add('is-webkit');
+    })();
+
+    // Экран загрузки — только при первом заходе в этой вкладке браузера.
+    // Решаем до отрисовки, чтобы страница не мигнула без него.
+    try {
+      if (!sessionStorage.getItem('evg-booted')) document.documentElement.classList.add('is-booting');
+    } catch (e) {
+      document.documentElement.classList.add('is-booting');
+    }
+  </script>
+</head>
+<body>
+  <!-- Фон. На мобильном виден только #bg-video (cover).
+       На десктопе снизу размытый #bg-video-blur, сверху #bg-video по центру (contain). -->
+  <video id="bg-video-blur" class="bg-video bg-video--blur" aria-hidden="true"
+         muted loop playsinline preload="none" poster="./poster.jpg"></video>
+  <video id="bg-video" class="bg-video bg-video--main" aria-hidden="true"
+         autoplay muted loop playsinline preload="auto"
+         src="./bg-web.mp4" poster="./poster.jpg"></video>
+
+  <svg class="glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="liquid-glass-refraction"
+              x="-30%" y="-30%" width="160%" height="160%"
+              color-interpolation-filters="sRGB">
+
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.015" numOctaves="3" result="noise" />
+
+        <feColorMatrix in="SourceAlpha" type="matrix" result="boosted_alpha"
+          values="0 0 0 0 0
+                  0 0 0 0 0
+                  0 0 0 0 0
+                  0 0 0 100 0" />
+
+        <feGaussianBlur in="boosted_alpha" stdDeviation="45" result="blurred_alpha" />
+
+        <feComponentTransfer in="blurred_alpha" result="edge_mask">
+          <feFuncA type="linear" slope="-1.3" intercept="1" />
+        </feComponentTransfer>
+
+        <feComposite in="noise" in2="edge_mask" operator="arithmetic"
+                     k1="1" k2="0" k3="0" k4="0" result="masked_noise" />
+
+        <!-- chromatic dispersion: one displacement pass per channel -->
+        <feDisplacementMap in="SourceGraphic" in2="masked_noise" scale="65"
+                           xChannelSelector="R" yChannelSelector="G" result="red_displaced" />
+        <feColorMatrix in="red_displaced" type="matrix" result="red"
+          values="1 0 0 0 0
+                  0 0 0 0 0
+                  0 0 0 0 0
+                  0 0 0 1 0" />
+
+        <feDisplacementMap in="SourceGraphic" in2="masked_noise" scale="56"
+                           xChannelSelector="R" yChannelSelector="G" result="green_displaced" />
+        <feColorMatrix in="green_displaced" type="matrix" result="green"
+          values="0 0 0 0 0
+                  0 1 0 0 0
+                  0 0 0 0 0
+                  0 0 0 1 0" />
+
+        <feDisplacementMap in="SourceGraphic" in2="masked_noise" scale="47"
+                           xChannelSelector="R" yChannelSelector="G" result="blue_displaced" />
+        <feColorMatrix in="blue_displaced" type="matrix" result="blue"
+          values="0 0 0 0 0
+                  0 0 0 0 0
+                  0 0 1 0 0
+                  0 0 0 1 0" />
+
+        <feBlend in="red" in2="green" mode="screen" result="rg" />
+        <feBlend in="rg" in2="blue" mode="screen" result="chromatic_dispersion" />
+      </filter>
+    </defs>
+  </svg>
+
+  <main class="hero">
+    <div class="rule rule--left" aria-hidden="true">
+      <span class="rule__seg rule__seg--end"></span>
+      <span class="rule__plus">+</span>
+      <span class="rule__seg rule__seg--mid"></span>
+      <span class="rule__plus">+</span>
+      <span class="rule__seg rule__seg--end"></span>
+    </div>
+    <div class="rule rule--right" aria-hidden="true">
+      <span class="rule__seg rule__seg--end"></span>
+      <span class="rule__plus">+</span>
+      <span class="rule__seg rule__seg--mid"></span>
+      <span class="rule__plus">+</span>
+      <span class="rule__seg rule__seg--end"></span>
+    </div>
+
+    <nav class="nav">
+      <button id="menu-open" class="nav__item" type="button" aria-expanded="false" aria-controls="menu">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="18" x2="20" y2="18" />
+        </svg>
+        <span class="nav__label nav__label--menu">Меню</span>
+      </button>
+      <a class="nav__item" href="https://www.instagram.com/almighty.kudin/" target="_blank" rel="noopener">
+        <span class="nav__dot" aria-hidden="true"></span>
+        <span class="nav__label">Связь</span>
+      </a>
+    </nav>
+
+    <div class="hero-bottom">
+      <div class="lede">
+        <h1 class="lede__title">Евгений.exe</h1>
+        <p class="lede__body">
+          Версия 30.0 (beta). Стабильно работает в операционке, сейчас устанавливает обновления в AI.
+        </p>
+        <a class="chamfer" href="https://www.instagram.com/almighty.kudin/" target="_blank" rel="noopener">
+          <span class="chamfer__glass" aria-hidden="true"></span>
+          <svg class="chamfer__outline" viewBox="0 0 260 48" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="14,0 260,0 260,34 246,48 0,48 0,14"
+                     fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+          </svg>
+          <span class="chamfer__label">Запустить диалог</span>
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+      </div>
+
+      <aside class="card group" data-glass-card>
+        <div id="dup-video-container"><canvas id="dup-image"></canvas></div>
+        <div class="card__frost" aria-hidden="true"></div>
+
+        <div class="card__head">
+          <h2 class="card__title">Статус системы</h2>
+          <span class="card__index" id="card-index">//01</span>
+        </div>
+
+        <div class="card__tabs" role="tablist" aria-label="Статус системы">
+          <button class="card__tab is-active" type="button" role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true">Модули</button>
+          <button class="card__tab" type="button" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" tabindex="-1">Релизы</button>
+          <button class="card__tab" type="button" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1">В разработке</button>
+          <button class="card__tab" type="button" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1">Поддержка</button>
+        </div>
+
+        <div class="card__body" id="card-body">
+          <!-- Модули -->
+          <section class="panel" role="tabpanel" id="panel-0" aria-labelledby="tab-0">
+            <ul class="modules">
+              <li class="module" data-value="100">
+                <div class="module__row"><span class="module__name">Операционное управление</span><span class="module__pct">100%</span></div>
+                <div class="module__bar"><span class="module__fill"></span></div>
+                <span class="module__status">стабильно</span>
+              </li>
+              <li class="module" data-value="92">
+                <div class="module__row"><span class="module__name">Таблицы и расчёты</span><span class="module__pct">92%</span></div>
+                <div class="module__bar"><span class="module__fill"></span></div>
+                <span class="module__status">стабильно</span>
+              </li>
+              <li class="module" data-value="61">
+                <div class="module__row"><span class="module__name">Make и автоматизации</span><span class="module__pct">61%</span></div>
+                <div class="module__bar"><span class="module__fill"></span></div>
+                <span class="module__status">синхронизация…</span>
+              </li>
+              <li class="module" data-value="48">
+                <div class="module__row"><span class="module__name">Claude Code и боты</span><span class="module__pct">48%</span></div>
+                <div class="module__bar"><span class="module__fill"></span></div>
+                <span class="module__status">компиляция…</span>
+              </li>
+              <li class="module module--egg" data-value="37" data-egg tabindex="0">
+                <div class="module__row"><span class="module__name">AI-автоматизация</span><span class="module__pct">37%</span></div>
+                <div class="module__bar"><span class="module__fill"></span></div>
+                <span class="module__status">загрузка…</span>
+              </li>
+              <li class="module" data-value="12">
+                <div class="module__row"><span class="module__name">Монтаж и AI-видео</span><span class="module__pct">12%</span></div>
+                <div class="module__bar"><span class="module__fill"></span></div>
+                <span class="module__status">скачиваю патч…</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Релизы -->
+          <section class="panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden>
+            <h3 class="panel__sub">Уже работает</h3>
+            <div class="finding">
+              <h4 class="finding__title">Инвентаризации</h4>
+              <p class="finding__text">анализ остатков, сведение данных нескольких точек, поиск расхождений и дублей.</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">Зарплатные ведомости</h4>
+              <p class="finding__text">структурирование данных, подсчёт смен по графику.</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">Меню и калькуляции</h4>
+              <p class="finding__text">себестоимость, наценки, цены поставщиков, расчёт закупки на мероприятия.</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">Контроль себестоимости</h4>
+              <p class="finding__text">анализ POS-систем (Poster, Syrve) и концепция AI-алертов на изменения техкарт, цен и закупок.</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">График смен</h4>
+              <p class="finding__text">погода подтягивается автоматически (Google Sheets + Apps Script + API).</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">FinIC</h4>
+              <p class="finding__text">собственный Telegram-бот учёта финансов: голос, фото чека или текст превращаются в структурированные данные. Работает в облаке, сделан с нуля в Claude Code.</p>
+            </div>
+            <p class="panel__note"><span>Инструменты:</span> Claude, Claude Code, Google Sheets / Excel, Apps Script, Make, Notion, OpenAI и Gemini API, Python, GitHub, Google Cloud.</p>
+          </section>
+
+          <!-- В разработке -->
+          <section class="panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+            <h3 class="panel__sub">Учусь и тестирую</h3>
+            <div class="finding">
+              <h4 class="finding__title">Контент-конвейер (дипломный проект)</h4>
+              <p class="finding__text">Make / n8n генерирует посты и медиа, складывает их в Google Drive и ведёт журнал в Sheets.</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">AI Project Idea Generator</h4>
+              <p class="finding__text">ассистент на OpenAI, который составляет ТЗ для MVP.</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">Аудит процессов по методике 6T</h4>
+              <p class="finding__text">что делегировать, что автоматизировать, расчёт экономии времени.</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">Google AI Professional Certificate</h4>
+              <p class="finding__text">прохожу сейчас.</p>
+            </div>
+            <div class="finding">
+              <h4 class="finding__title">Монтаж и AI-генерация видео</h4>
+              <p class="finding__text">изучаю.</p>
+            </div>
+            <p class="panel__note"><span>Знаком по обучению:</span> n8n, Zapier, RAG (Pinecone), Supabase, MySQL, Pipedrive, ActiveCampaign.</p>
+          </section>
+
+          <!-- Поддержка -->
+          <section class="panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden>
+            <p class="panel__lead">Есть задача — напишите, разберёмся.</p>
+            <a class="chamfer chamfer--small" href="https://www.instagram.com/almighty.kudin/" target="_blank" rel="noopener">
+              <svg class="chamfer__outline" viewBox="0 0 260 48" preserveAspectRatio="none" aria-hidden="true">
+                <polygon points="14,0 260,0 260,34 246,48 0,48 0,14"
+                         fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+              </svg>
+              <span class="chamfer__label">Instagram</span>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+              </svg>
+            </a>
+          </section>
+        </div>
+
+        <div class="card__foot">
+          <svg class="card__wave" viewBox="0 0 220 50" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <!-- бледная волна целиком + бегущий по ней чёрный отрезок -->
+            <path class="card__wave-base" d="M0 30 C10 30 12 45 18 45 C24 45 26 10 34 10 C42 10 44 40 52 40 C60 40 62 5 70 5 C78 5 80 42 88 42 C96 42 98 15 106 15 C114 15 116 38 124 38 C132 38 134 20 142 20 C150 20 152 35 160 35 C168 35 170 22 178 22 C186 22 188 32 196 32 C204 32 210 28 220 28"
+                  stroke="black" stroke-width="1.8" stroke-linecap="round" fill="none" />
+            <path class="card__wave-run" pathLength="100" d="M0 30 C10 30 12 45 18 45 C24 45 26 10 34 10 C42 10 44 40 52 40 C60 40 62 5 70 5 C78 5 80 42 88 42 C96 42 98 15 106 15 C114 15 116 38 124 38 C132 38 134 20 142 20 C150 20 152 35 160 35 C168 35 170 22 178 22 C186 22 188 32 196 32 C204 32 210 28 220 28"
+                  stroke="black" stroke-width="1.8" stroke-linecap="round" fill="none" />
+          </svg>
+          <span class="card__caption">процесс активен</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="menu" id="menu">
+    <div class="menu__backdrop" id="menu-backdrop"></div>
+    <div class="menu__panel" role="dialog" aria-modal="true" aria-label="Меню">
+      <button id="menu-close" class="menu__close" type="button">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+        </svg>
+        <span>Закрыть</span>
+      </button>
+
+      <nav class="menu__nav">
+        <a class="menu__link" href="#" data-tab="0">
+          <span class="menu__linkText">Модули</span>
+          <svg class="menu__arrow icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+        <a class="menu__link" href="#" data-tab="1">
+          <span class="menu__linkText">Релизы</span>
+          <svg class="menu__arrow icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+        <a class="menu__link" href="#" data-tab="2">
+          <span class="menu__linkText">В разработке</span>
+          <svg class="menu__arrow icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+        <a class="menu__link" href="#" data-tab="3">
+          <span class="menu__linkText">Поддержка</span>
+          <svg class="menu__arrow icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+      </nav>
+
+      <div class="menu__foot">
+        <span class="menu__footLabel">Связь</span>
+        <a class="menu__mail" href="https://www.instagram.com/almighty.kudin/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+
+  <p class="bugs">известные баги: иногда забывает обедать</p>
+
+  <!-- Экран загрузки: строки печатает ui.js; тап — пропустить -->
+  <div class="boot" id="boot" aria-hidden="true">
+    <div class="boot__lines" id="boot-lines"></div>
+  </div>
+
+  <script type="module" src="./glass-card.js"></script>
+  <script type="module" src="./ui.js"></script>
+</body>
+</html>

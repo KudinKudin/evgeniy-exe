@@ -1,0 +1,447 @@
+/* ============ Сброс и основа ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden; overflow-x: hidden;
+  background: #c2ccd3;           /* только запасной цвет, пока не загрузилось видео */
+  color: #000;
+  /* Helvetica Neue Light — основной; у него нет кириллицы,
+     поэтому русские буквы рисует Manrope 300 */
+  font-family: 'Helvetica Neue Light', 'Manrope', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Брейкпоинты как в Tailwind: sm 640, md 768, lg 1024 (все min-width) */
+
+/* ============ Фон: видео ============ */
+.bg-video {
+  position: fixed; top: 0; left: 0;
+  display: block;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  opacity: 1;
+  pointer-events: none;
+}
+/* На мобильном размытый слой не нужен */
+.bg-video--blur { display: none; }
+
+@media (min-width: 768px) {
+  /* нижний слой: то же видео на весь экран, размытое и чуть увеличенное,
+     чтобы по краям не просвечивал фон */
+  .bg-video--blur {
+    display: block;
+    object-fit: cover;
+    filter: blur(40px);
+    transform: scale(1.1);
+  }
+  /* верхний слой: видео целиком, по центру, во всю высоту */
+  .bg-video--main { object-fit: contain; z-index: 1; }
+}
+
+/* ============ SVG-фильтр (сам фильтр — в index.html) ============ */
+.glass-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+
+/* ============ Каркас ============ */
+.hero {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column;
+  width: 100%; height: 100vh; height: 100dvh;
+  /* «чёлка» и полоска «домой» на iPhone: контент не залезает под них, видео — залезает */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: #000;
+  pointer-events: none;   /* кликабельны только интерактивные дети */
+}
+.icon { flex: none; }
+
+/* ============ Вертикальные линии с «+» (≥768px) ============ */
+.rule { position: absolute; top: 0; bottom: 0; display: none; flex-direction: column; align-items: center; }
+.rule--left  { left: 1.25rem; }
+.rule--right { right: 1.25rem; }
+.rule__seg { width: 1px; background: rgba(0, 0, 0, 0.2); }
+.rule__seg--end { height: 15%; }
+.rule__seg--mid { flex: 1 1 0%; }
+.rule__plus { font-size: 0.75rem; line-height: 1; color: rgba(0, 0, 0, 0.4); padding: 0.25rem 0; }
+@media (min-width: 768px) { .rule { display: flex; } }
+
+/* ============ Навигация ============ */
+.nav { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem; }
+.nav__item {
+  display: inline-flex; align-items: center; gap: 0.625rem;
+  color: #000; background: none; border: 0; font: inherit; text-decoration: none;
+  cursor: pointer; pointer-events: auto; transition: opacity 300ms;
+}
+.nav__item:hover { opacity: 0.6; }
+.nav__label { font-size: 0.875rem; line-height: 1.25rem; letter-spacing: 0.025em; }
+.nav__label--menu { display: none; }          /* на мобильном у «Меню» только иконка */
+.nav__dot { position: relative; width: 8px; height: 8px; border-radius: 9999px; background: #000; }
+/* мягкая пульсация: от точки расходится такой же круг и тает */
+.nav__dot::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit;
+  animation: dot-pulse 2s ease-out infinite;
+}
+@keyframes dot-pulse {
+  from { transform: scale(1);   opacity: 1; }
+  to   { transform: scale(1.6); opacity: 0; }
+}
+
+@media (min-width: 640px) { .nav { padding: 1.25rem 1.5rem; } .nav__label--menu { display: inline; } }
+@media (min-width: 768px) { .nav { padding: 1.5rem 3rem; } }
+
+/* ============ Нижний ряд ============ */
+.hero-bottom {
+  position: relative; z-index: 2;
+  margin-top: auto; min-height: 0;
+  display: flex; flex-direction: column; gap: 1.5rem;
+  padding: 0 1.25rem 1.5rem;     /* как у .nav, чтобы колонки совпадали с навигацией */
+}
+@media (min-width: 640px) { .hero-bottom { padding: 0 1.5rem 2rem; } }
+@media (min-width: 768px) {
+  .hero-bottom {
+    flex: 1; margin-top: 0;
+    flex-direction: row; align-items: stretch; justify-content: space-between;
+    gap: 3rem; padding: 2rem 3rem 3rem;
+  }
+  .lede { align-self: flex-start; }   /* текст — сверху слева */
+  .card { align-self: flex-end; }     /* карточка — снизу справа */
+}
+
+/* ============ Левая колонка ============ */
+.lede {
+  position: relative; isolation: isolate;   /* подложка ниже текста, но выше видео */
+  max-width: 24rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+/* Матовое стекло под текстом — чтобы чёрный текст читался на тёмном видео.
+   Форма — те же срезанные углы, что у кнопки. */
+.lede::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: rgba(245, 244, 240, 0.55);
+  backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+.lede__title { font-size: 1.25rem; font-weight: 300; line-height: 1.25; letter-spacing: -0.025em; color: #000; }
+.lede__body  { margin-top: 0.75rem; max-width: 280px; font-size: 0.75rem; line-height: 1.625; color: rgba(0, 0, 0, 0.6); }
+
+@media (min-width: 640px)  { .lede__title { font-size: 1.5rem; }   .lede__body { font-size: 0.875rem; } }
+@media (min-width: 768px)  { .lede__title { font-size: 1.875rem; } .lede__body { margin-top: 1rem; } }
+@media (min-width: 1024px) { .lede__title { font-size: 2.25rem; } }
+
+/* ============ Кнопка со срезанными углами ============ */
+.chamfer {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  width: 220px; height: 44px; margin-top: 1.5rem; padding: 0 1.25rem;
+  color: #000; text-decoration: none; pointer-events: auto; transition: opacity 300ms;
+}
+.chamfer:hover { opacity: 0.7; }
+
+/* матовая подложка только на мобильном, обрезана по той же форме */
+.chamfer__glass {
+  position: absolute; inset: 0;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+.chamfer__outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.chamfer__label { position: relative; font-size: 0.75rem; letter-spacing: 0.025em; }
+.chamfer .icon { position: relative; }
+
+@media (min-width: 640px) {
+  .chamfer { width: 260px; height: 48px; padding: 0 1.5rem; }
+  .chamfer__label { font-size: 0.875rem; }
+  .chamfer__glass { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-color: transparent; }
+}
+@media (min-width: 768px) { .chamfer { margin-top: 2rem; } }
+
+/* ============ Стеклянная карточка ============ */
+.card {
+  position: relative;
+  display: flex; flex-direction: column;
+  /* мобильный: на всю ширину, высота до 55% экрана; если экран низкий — сжимается,
+     чтобы страница никогда не скроллилась */
+  width: 100%; max-width: 100%;
+  height: 55vh; height: 55dvh;
+  flex: 0 1 auto; min-height: 0;
+  padding: 1.5rem;
+  border-radius: 48px;
+  overflow: hidden;                            /* обрезает копию видео по карточке */
+  background: transparent;                     /* заливка — это и есть преломление */
+  border: 1px solid rgba(47, 47, 47, 0.15);
+  pointer-events: auto;
+  animation: fade-slide-up-card 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes fade-slide-up-card {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* копия фона размером с экран; left/top/width/height пишет glass-card.js каждый кадр */
+#dup-video-container { position: absolute; left: 0; top: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+#dup-image { position: absolute; inset: 0; width: 100%; height: 100%; filter: url(#liquid-glass-refraction); }
+
+.card__frost {
+  position: absolute; inset: 0; z-index: 1;
+  border-radius: 48px; pointer-events: none;
+  /* в шаблоне 0.05 / 0.1 — для светлого видео; у нас видео тёмное,
+     поэтому иней плотнее, иначе чёрный текст в карточке не читается */
+  background: rgba(245, 244, 240, 0.45);
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.3),
+              inset 0 -1px 2px rgba(0, 0, 0, 0.15);
+  transition: background 400ms;
+}
+.card.group:hover .card__frost { background: rgba(245, 244, 240, 0.55); }
+
+/* --- Safari: вместо canvas + SVG-фильтра простое матовое стекло --- */
+.card.is-fallback, .is-webkit .card {
+  background: rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+.card.is-fallback #dup-video-container, .is-webkit .card #dup-video-container { display: none; }
+/* иней остаётся ради рамки-блика (inset-тени из шаблона), но без своей заливки */
+.card.is-fallback .card__frost, .is-webkit .card .card__frost { background: transparent; }
+
+.card__head, .card__tabs, .card__body, .card__foot { position: relative; z-index: 2; }
+
+.card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+              padding-bottom: 0.75rem; border-bottom: 1px solid rgba(0, 0, 0, 0.1); }
+.card__title { font-size: 1rem; font-weight: 500; letter-spacing: -0.025em; }
+.card__index { font-size: 0.75rem; color: rgba(0, 0, 0, 0.4); font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+/* --- вкладки --- */
+.card__tabs {
+  display: flex; gap: 1rem; flex: none;
+  margin-top: 0.25rem;
+  overflow-x: auto; scrollbar-width: none;      /* на узком экране ряд можно сдвинуть пальцем */
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+.card__tabs::-webkit-scrollbar { display: none; }
+.card__tab {
+  position: relative; flex: none;
+  min-height: 40px; padding: 0;
+  background: none; border: 0; font: inherit; font-size: 0.75rem; letter-spacing: 0.025em;
+  color: rgba(0, 0, 0, 0.45); white-space: nowrap; cursor: pointer;
+  transition: color 300ms;
+}
+.card__tab::after {                               /* подчёркивание активной вкладки */
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: #000; transform: scaleX(0); transform-origin: left; transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card__tab:hover { color: rgba(0, 0, 0, 0.75); }
+.card__tab.is-active { color: #000; }
+.card__tab.is-active::after { transform: scaleX(1); }
+.card__tab:focus-visible { outline: 1px solid #000; outline-offset: 2px; }
+
+/* --- тело: скроллится внутри карточки --- */
+.card__body {
+  flex: 1 1 auto; min-height: 0;
+  margin-top: 1rem; padding-right: 0.5rem; margin-right: -0.5rem;
+  overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
+}
+.card__body::-webkit-scrollbar { width: 3px; }
+.card__body::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.25); border-radius: 3px; }
+
+.panel { display: flex; flex-direction: column; gap: 1rem; }
+.panel[hidden] { display: none; }
+.panel.is-leaving  { animation: panel-out 200ms ease-in both; }
+.panel.is-entering { animation: panel-in 300ms ease-out both; }
+@keyframes panel-out { to   { opacity: 0; transform: translateY(8px); } }
+@keyframes panel-in  { from { opacity: 0; } to { opacity: 1; } }
+
+.panel__sub { font-size: 0.75rem; font-weight: 400; letter-spacing: 0.025em; text-transform: uppercase; color: rgba(0, 0, 0, 0.45); }
+.panel__note { font-size: 0.75rem; line-height: 1.625; color: rgba(0, 0, 0, 0.5);
+               padding-top: 0.75rem; border-top: 1px solid rgba(0, 0, 0, 0.1); }
+.panel__note span { color: #000; }
+.panel__lead { font-size: 1rem; line-height: 1.5; letter-spacing: -0.015em; }
+
+.finding__title { font-size: 0.875rem; font-weight: 600; letter-spacing: -0.025em; }
+.finding__text { margin-top: 0.25rem; font-size: 0.75rem; line-height: 1.625; color: rgba(0, 0, 0, 0.5); }
+
+/* --- модули: прогресс-бары --- */
+.modules { list-style: none; display: flex; flex-direction: column; gap: 1rem; }
+.module__row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+               font-size: 0.8125rem; }
+.module__pct { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.75rem; }
+.module__bar { position: relative; height: 2px; margin-top: 0.5rem; background: rgba(0, 0, 0, 0.1); overflow: hidden; }
+/* полоса всегда 100% ширины, а заполнение задаёт scaleX из ui.js (так плавнее, чем менять width) */
+.module__fill { position: absolute; inset: 0; background: #000; transform: scaleX(0); transform-origin: left; }
+.module__status { display: block; margin-top: 0.375rem; font-family: 'JetBrains Mono', ui-monospace, monospace;
+                  font-size: 0.75rem; color: rgba(0, 0, 0, 0.5); }
+.dots { display: inline-block; min-width: 3ch; }  /* ширина не прыгает, пока точки бегают */
+.module--egg { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.module--egg:focus-visible { outline: 1px solid #000; outline-offset: 4px; }
+
+/* --- кнопка в «Поддержке» --- */
+.chamfer--small { margin-top: 0.5rem; }
+
+/* --- низ: волна и подпись --- */
+.card__foot { flex: none; margin-top: 1rem; }
+/* на мобильном волна ниже (40px), чтобы не съедать место у текста; толщина линии не меняется */
+.card__wave { display: block; width: 100%; height: 40px; }
+.card__wave path { vector-effect: non-scaling-stroke; }
+.card__wave-base { opacity: 0.2; }
+.card__wave-run {
+  stroke-dasharray: 30 70;                        /* pathLength="100": отрезок 30% длины, промежуток 70% */
+  animation: wave-run 6s linear infinite;
+}
+@keyframes wave-run { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.card__caption { display: block; margin-top: 0.5rem; font-family: 'JetBrains Mono', ui-monospace, monospace;
+                 font-size: 0.75rem; color: rgba(0, 0, 0, 0.5); }
+
+@media (min-width: 640px) { .card__title { font-size: 1.125rem; } }
+@media (min-width: 768px) {
+  .card { width: 380px; height: 560px; max-height: 100%; padding: 2rem; }
+  .card__head { padding-bottom: 1rem; }
+  .card__title { font-size: 1.25rem; }
+  .card__body { margin-top: 1.25rem; }
+  .panel { gap: 1.25rem; }
+  .finding__title { font-size: 1rem; }
+  .finding__text { font-size: 0.875rem; margin-top: 0.375rem; }
+  .module__row { font-size: 0.875rem; }
+  .card__foot { margin-top: 1.25rem; }
+  .card__wave { height: auto; }
+}
+
+/* ============ Меню ============ */
+.menu { position: fixed; inset: 0; z-index: 50; visibility: hidden; pointer-events: none;
+        transition: visibility 0s linear 500ms; }
+.menu.is-open { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+
+.menu__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4);
+                  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+                  opacity: 0; transition: opacity 500ms; }
+.menu.is-open .menu__backdrop { opacity: 1; }
+
+.menu__panel { position: absolute; top: 0; left: 0; display: flex; flex-direction: column;
+               width: 100%; height: 100%; padding: 1.5rem 2rem; background: #f5f4f0;
+               transform: translateX(-100%);
+               transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1); }
+.menu.is-open .menu__panel { transform: translateX(0); }
+@media (min-width: 640px) { .menu__panel { width: 380px; padding: 1.5rem 2.5rem; } }
+
+.menu__close { display: inline-flex; align-items: center; gap: 0.625rem; align-self: flex-start;
+               margin-bottom: 3rem; background: none; border: 0; font: inherit; font-size: 0.875rem;
+               color: #000; cursor: pointer; transition: opacity 300ms; }
+.menu__close:hover { opacity: 0.6; }
+
+.menu__nav { display: flex; flex-direction: column; }
+.menu__link { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0;
+              border-bottom: 1px solid rgba(0, 0, 0, 0.1); color: #000; text-decoration: none;
+              opacity: 0; transform: translateY(20px); transition: opacity 500ms, transform 500ms; }
+.menu__linkText { font-size: 1.5rem; font-weight: 300; letter-spacing: -0.025em; transition: transform 300ms; }
+.menu__link:hover .menu__linkText { transform: translateX(8px); }
+.menu__arrow { opacity: 0; transform: translateX(8px); transition: opacity 300ms, transform 300ms; }
+.menu__link:hover .menu__arrow { opacity: 1; transform: translateX(0); }
+@media (min-width: 640px) { .menu__linkText { font-size: 1.875rem; } }
+
+.menu.is-open .menu__link { opacity: 1; transform: translateY(0); }
+.menu.is-open .menu__link:nth-child(1) { transition-delay: 150ms; }
+.menu.is-open .menu__link:nth-child(2) { transition-delay: 225ms; }
+.menu.is-open .menu__link:nth-child(3) { transition-delay: 300ms; }
+.menu.is-open .menu__link:nth-child(4) { transition-delay: 375ms; }
+.menu.is-open .menu__link:nth-child(5) { transition-delay: 450ms; }
+
+.menu__foot { margin-top: auto; padding: 1.5rem 0 2rem; border-top: 1px solid rgba(0, 0, 0, 0.1);
+              opacity: 0; transform: translateY(20px); transition: opacity 500ms, transform 500ms; }
+.menu.is-open .menu__foot { opacity: 1; transform: translateY(0); transition-delay: 600ms; }
+.menu__footLabel { display: block; margin-bottom: 0.75rem; font-size: 0.75rem; text-transform: uppercase;
+                   letter-spacing: 0.025em; color: rgba(0, 0, 0, 0.4); }
+.menu__mail { font-size: 0.875rem; color: rgba(0, 0, 0, 0.7); text-decoration: none; transition: color 300ms; }
+.menu__mail:hover { color: #000; }
+
+/* ============ Экран загрузки ============ */
+.boot {
+  position: fixed; inset: 0; z-index: 100;
+  display: none;
+  padding: calc(env(safe-area-inset-top) + 1.5rem) 1.5rem 1.5rem;
+  background: #f5f4f0; color: #000;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.8125rem; line-height: 1.8;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: opacity 600ms;
+}
+.is-booting .boot { display: block; }
+.boot.is-done { opacity: 0; pointer-events: none; }
+.boot__line { white-space: pre-wrap; }
+.boot__cursor {                                  /* мигающий курсор в конце печатаемой строки */
+  display: inline-block; width: 0.6em; height: 1.1em; margin-left: 1px;
+  vertical-align: -0.2em; background: #000;
+  animation: cursor-blink 1s steps(1) infinite;
+}
+@keyframes cursor-blink { 50% { opacity: 0; } }
+@media (min-width: 768px) { .boot { padding: calc(env(safe-area-inset-top) + 3rem) 3rem 3rem; font-size: 0.875rem; } }
+
+/* пока идёт загрузка, карточка стоит на первом кадре своей анимации (невидима) */
+.is-booting .card { animation-play-state: paused; }
+
+/* ============ Пасхалка в углу ============ */
+.bugs {
+  position: fixed; z-index: 11;
+  left: 3rem; bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  display: none;                                 /* на мобильном тесно — скрыта */
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.6875rem; letter-spacing: 0.02em;
+  color: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+@media (min-width: 768px) { .bugs { display: block; } }
+
+/* ============ iPhone: касания, зоны нажатия, safe-area ============ */
+a, button, [tabindex] { -webkit-tap-highlight-color: transparent; }
+
+/* зона касания не меньше 40px */
+.nav__item { min-height: 40px; min-width: 40px; }
+.menu__close { min-height: 40px; }
+.menu__mail { display: inline-flex; align-items: center; min-height: 40px; }
+
+/* меню тоже не залезает под «чёлку» и полоску «домой» */
+.menu__panel { padding-top: calc(1.5rem + env(safe-area-inset-top)); }
+.menu__foot { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+
+/* мобильный: «Меню» и «Связь» на тёмном видео не видны — даём им такое же матовое стекло */
+@media (max-width: 767.98px) {
+  .nav__item {
+    justify-content: center;
+    padding: 0 0.875rem;
+    border-radius: 9999px;
+    background: rgba(245, 244, 240, 0.55);
+    backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+  #menu-open { padding: 0; width: 40px; }
+}
+
+/* нажатие пальцем даёт тот же отклик, что и наведение мышью */
+.nav__item:active, .menu__close:active { opacity: 0.6; }
+.chamfer:active { opacity: 0.7; }
+.card__tab:active { color: rgba(0, 0, 0, 0.75); }
+.menu__link:active .menu__linkText { transform: translateX(8px); }
+.menu__link:active .menu__arrow { opacity: 1; transform: translateX(0); }
+.menu__mail:active { color: #000; }
+
+/* на сенсорных экранах hover «залипает» после тапа — гасим его,
+   а стрелки в меню показываем всегда (ничего не прячем за наведением) */
+@media (hover: none) {
+  .nav__item:hover, .menu__close:hover { opacity: 1; }
+  .chamfer:hover { opacity: 1; }
+  .card__tab:not(.is-active):hover { color: rgba(0, 0, 0, 0.45); }
+  .card.group:hover .card__frost { background: rgba(245, 244, 240, 0.45); }
+  .card.is-fallback:hover .card__frost, .is-webkit .card:hover .card__frost { background: transparent; }
+  .menu__link:hover .menu__linkText { transform: none; }
+  .menu__arrow, .menu__link:hover .menu__arrow { opacity: 1; transform: none; }
+  .menu__mail:hover { color: rgba(0, 0, 0, 0.7); }
+}
+
+/* ============ Меньше движения ============ */
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; }
+  .card__wave-run { animation: none; opacity: 0; }   /* волна стоит, видна целиком */
+  .card__wave-base { opacity: 1; }
+  .nav__dot::after { animation: none; opacity: 0; }
+  .boot__cursor { display: none; }
+}
